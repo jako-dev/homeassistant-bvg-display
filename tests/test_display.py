@@ -1,6 +1,8 @@
 """The LED display as a device: setup, entities, changed passwords."""
 
+import asyncio
 import json
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -16,7 +18,11 @@ from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.bvg_display.const import CONF_KIND, DOMAIN, KIND_DISPLAY
 from custom_components.bvg_display.display import normalize_host
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from .conftest import PASSWORD
 
@@ -104,12 +110,50 @@ async def test_design_and_night_mode(hass, entry, display):
     assert display.posts[-1] == {"theme": "green"}
     await choose(STYLE, "london")
     assert display.posts[-1] == {"style": "london"}
-    # London has colours of its own.
-    assert hass.states.get(THEME).state == "unavailable"
+    # London has colours of its own. The choice stays open all the same: a
+    # scene may set the colour before the design it belongs to.
+    assert hass.states.get(THEME).state == "green"
+    await choose(THEME, "amber")
+    assert display.posts[-1] == {"theme": "amber"}
 
     await hass.services.async_call("switch", "turn_on", {"entity_id": NIGHT}, blocking=True)
     assert display.posts[-1] == {"sleep_enabled": "1"}
     assert hass.states.get(NIGHT).state == "on"
+
+
+async def test_night_mode_shows_what_follows(hass, entry, display):
+    await hass.services.async_call("switch", "turn_on", {"entity_id": NIGHT}, blocking=True)
+    assert hass.states.get(LIGHT).state == "on"
+    # It is night: a moment later the display goes dark.
+    display.status["display_on"] = display.settings["display_on"] = False
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=3))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get(LIGHT).state == "off"
+
+
+async def test_change_during_a_poll_does_not_jump_back(hass, entry, display):
+    display.hold = asyncio.Event()
+    before = display.reads
+    poll = hass.async_create_task(entry.runtime_data.async_refresh())
+    while display.reads == before:
+        await asyncio.sleep(0.01)
+    # The display has already said "on" when it is switched off.
+    await hass.services.async_call("light", "turn_off", {"entity_id": LIGHT}, blocking=True)
+    display.hold.set()
+    await poll
+    assert hass.states.get(LIGHT).state == "off"
+    assert display.reads == before + 2
+
+
+@pytest.mark.parametrize("password", ["schlüssel1", "ключ-от-табло"])
+async def test_password_beyond_ascii(hass, display, password):
+    display.password = password
+    form = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        form["flow_id"], {CONF_HOST: display.host, CONF_PASSWORD: password}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
 
 
 @pytest.mark.parametrize(

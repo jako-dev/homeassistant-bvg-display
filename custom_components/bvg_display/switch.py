@@ -40,4 +40,4 @@ class DisplayNightModeSwitch(DisplayEntity, SwitchEntity):
     async def _async_switch(self, on: bool) -> None:
         await self.coordinator.async_set(sleep_enabled=on)
         # Whether the display is lit may change with it.
-        await self.coordinator.async_request_refresh()
+        self.coordinator.async_look_again()
