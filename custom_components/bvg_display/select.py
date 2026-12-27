@@ -8,9 +8,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .display import DisplayCoordinator, DisplayEntity
 
-# Only these designs have one LED colour that can be chosen.
-STYLES_WITH_THEME = {"bvg_platform", "bvg_compact"}
-
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
@@ -19,7 +16,9 @@ async def async_setup_entry(
     coordinator: DisplayCoordinator = entry.runtime_data
     async_add_entities([
         DisplaySelect(coordinator, "style", "styles"),
-        DisplayThemeSelect(coordinator, "theme", "themes"),
+        # Shows with the one-colour designs only, but can be chosen at any
+        # time: a scene sets design and colour in no particular order.
+        DisplaySelect(coordinator, "theme", "themes"),
     ])
 
 
@@ -48,12 +47,3 @@ class DisplaySelect(DisplayEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Choose another one."""
         await self.coordinator.async_set(**{self._key: option})
-
-
-class DisplayThemeSelect(DisplaySelect):
-    """The LED colour. The other designs have colours of their own."""
-
-    @property
-    def available(self) -> bool:
-        """Return whether the colour makes a difference right now."""
-        return super().available and self.coordinator.data.get("style") in STYLES_WITH_THEME

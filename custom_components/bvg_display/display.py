@@ -2,14 +2,14 @@
 
 import asyncio
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 
 import aiohttp
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import (
@@ -17,6 +17,7 @@ from homeassistant.helpers.device_registry import (
     DeviceInfo,
     format_mac,
 )
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     DataUpdateCoordinator,
@@ -30,6 +31,10 @@ _LOGGER = logging.getLogger(__name__)
 # The display answers between two rounds of departure requests; it can take a
 # moment while it is busy with one.
 _TIMEOUT = aiohttp.ClientTimeout(total=15)
+
+# When to look again after a change that takes effect a moment later. The
+# display switches between two rounds of departure requests.
+_LOOK_AGAIN = (2, 5)
 
 
 class DisplayError(Exception):
@@ -64,7 +69,12 @@ class DisplayClient:
         """Initialize the client."""
         self.host = host
         self._session = async_get_clientsession(hass)
-        self._auth = aiohttp.BasicAuth(DISPLAY_USERNAME, password) if password else None
+        # The display stores the password as UTF-8. aiohttp would send Latin-1.
+        self._auth = (
+            aiohttp.BasicAuth(DISPLAY_USERNAME, password, encoding="utf-8")
+            if password
+            else None
+        )
 
     async def _request(self, method: str, path: str, data: dict | None = None) -> dict:
         try:
@@ -130,10 +140,20 @@ class DisplayCoordinator(DataUpdateCoordinator[dict]):
         self.client = DisplayClient(
             hass, entry.data[CONF_HOST], entry.data.get(CONF_PASSWORD, "")
         )
+        self._changes = 0
+        self._look_again: list[CALLBACK_TYPE] = []
+        entry.async_on_unload(self._async_cancel_look_again)
 
     async def _async_update_data(self) -> dict:
         try:
-            return await self.client.async_read()
+            # A change made while the display is being read may be missing
+            # from the answer, and the old value would jump back on screen.
+            for _ in range(2):
+                changes = self._changes
+                state = await self.client.async_read()
+                if changes == self._changes:
+                    return state
+            return self.data
         except DisplayAuthError as err:
             # Stops the polling until the new password is entered. That also
             # matters to the display: it locks everybody out for a while
@@ -151,7 +171,25 @@ class DisplayCoordinator(DataUpdateCoordinator[dict]):
             raise HomeAssistantError("The display refused the password") from err
         except DisplayError as err:
             raise HomeAssistantError(f"The display did not take the change: {err}") from err
+        self._changes += 1
         self.async_set_updated_data({**self.data, **values})
+
+    @callback
+    def async_look_again(self) -> None:
+        """Read the display soon, for what follows from a change."""
+        self._async_cancel_look_again()
+        self._look_again = [
+            async_call_later(self.hass, delay, self._async_look) for delay in _LOOK_AGAIN
+        ]
+
+    async def _async_look(self, _now: datetime) -> None:
+        await self.async_refresh()
+
+    @callback
+    def _async_cancel_look_again(self) -> None:
+        for cancel in self._look_again:
+            cancel()
+        self._look_again = []
 
 
 class DisplayEntity(CoordinatorEntity[DisplayCoordinator]):

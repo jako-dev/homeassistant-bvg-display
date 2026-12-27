@@ -234,7 +234,7 @@ any station here: the display fetches its own departures.
 |--------|-------------|
 | `light.abfahrtsmonitor` | On, off and brightness. Off stays off until it is switched on again. Dark because of the night mode also shows as off; switched on then, it stays lit until the morning |
 | `select.abfahrtsmonitor_design` | The design |
-| `select.abfahrtsmonitor_led_colour` | The LED colour, for the two one-colour BVG designs |
+| `select.abfahrtsmonitor_led_colour` | The LED colour. It shows with the two one-colour BVG designs, `bvg_platform` and `bvg_compact` |
 | `switch.abfahrtsmonitor_night_mode` | Whether the display follows its night hours. The hours themselves are set on its configuration page |
 | `sensor.abfahrtsmonitor_wifi_signal` | WiFi signal in dBm |
 

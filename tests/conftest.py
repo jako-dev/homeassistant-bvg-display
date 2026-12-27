@@ -1,5 +1,6 @@
 """Fixtures: a stand-in for the LED display, with the API of its firmware."""
 
+import asyncio
 from unittest.mock import patch
 
 import pytest
@@ -37,11 +38,16 @@ class FakeDisplay:
             "display_on": True,
         }
         self.host = ""
+        # Set by a test that wants the settings to take a while.
+        self.hold: asyncio.Event | None = None
+        self.reads = 0
 
     def _refusal(self, request: web.Request) -> web.Response | None:
         if not self.known_name:
             return web.Response(status=302, headers={"Location": "http://192.168.1.5/"})
-        if request.headers.get("Authorization") != BasicAuth("admin", self.password).encode():
+        # The firmware compares the bytes, and keeps the password as UTF-8.
+        expected = BasicAuth("admin", self.password, encoding="utf-8").encode()
+        if request.headers.get("Authorization") != expected:
             return web.Response(status=401)
         return None
 
@@ -49,7 +55,11 @@ class FakeDisplay:
         return self._refusal(request) or web.json_response(self.status)
 
     async def get_settings(self, request: web.Request) -> web.Response:
-        return self._refusal(request) or web.json_response(self.settings)
+        self.reads += 1
+        answer = self._refusal(request) or web.json_response(self.settings)
+        if self.hold:
+            await self.hold.wait()
+        return answer
 
     async def post_settings(self, request: web.Request) -> web.Response:
         if refusal := self._refusal(request):
