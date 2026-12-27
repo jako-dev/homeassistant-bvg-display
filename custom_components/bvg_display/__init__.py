@@ -12,19 +12,23 @@ from homeassistant.loader import async_get_integration
 from .const import (
     CONF_DEPARTURE_COUNT,
     CONF_FILTERS,
+    CONF_KIND,
     CONF_SOURCE,
     CONF_STATION_ID,
     CONF_STATION_NAME,
     CONF_TRANSITOUS_FALLBACK,
     DEFAULT_DEPARTURE_COUNT,
     DOMAIN,
+    KIND_DISPLAY,
     SOURCE_BVG,
 )
 from .coordinator import BvgDepartureCoordinator
+from .display import DisplayCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = ["sensor"]
+DISPLAY_PLATFORMS = ["light", "select", "sensor", "switch"]
 
 CARD_URL = "/bvg-display/bvg-display-card.js"
 CARD_PATH = Path(__file__).parent / "www" / "bvg-display-card.js"
@@ -120,6 +124,15 @@ def _coordinator_options(entry: ConfigEntry) -> dict:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up BVG Display from a config entry."""
+    if entry.data.get(CONF_KIND) == KIND_DISPLAY:
+        # Without a first answer it is not known which display this is, so
+        # here Home Assistant's own retry is the right thing.
+        display = DisplayCoordinator(hass, entry)
+        await display.async_config_entry_first_refresh()
+        entry.runtime_data = display
+        await hass.config_entries.async_forward_entry_setups(entry, DISPLAY_PLATFORMS)
+        return True
+
     coordinator = BvgDepartureCoordinator(
         hass,
         entry,
@@ -166,4 +179,5 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    platforms = DISPLAY_PLATFORMS if entry.data.get(CONF_KIND) == KIND_DISPLAY else PLATFORMS
+    return await hass.config_entries.async_unload_platforms(entry, platforms)

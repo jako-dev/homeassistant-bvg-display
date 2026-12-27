@@ -24,6 +24,9 @@ A custom Home Assistant integration that shows real-time Berlin public transport
 - **Color-coded lines** by transport type
 - **Delay indicators** — green (on time), orange (delayed), red (cancelled)
 - **Unavailable sensor detection** — shows error state on the LED display
+- **Control of the LED display** built from
+  [abfahrtsmonitor](https://github.com/jako-dev/abfahrtsmonitor): on and off, brightness,
+  design, night mode (see [The LED display](#the-led-display))
 - **Options flow** — reconfigure filters and count without removing the integration
 
 ## Installation
@@ -46,10 +49,11 @@ A custom Home Assistant integration that shows real-time Berlin public transport
 
 1. Go to **Settings → Devices & Services → Add Integration**
 2. Search for **"BVG Departure Display"**
-3. Pick a data source (see [Data sources](#data-sources)) and enter a station name (e.g. "Alexanderplatz")
-4. Select your station from the results
-5. Configure departure count and transport filters (BVG stations also get the Transitous fallback toggle)
-6. Done! Two sensor entities are created per station.
+3. Choose **Station** (for the LED display itself see [The LED display](#the-led-display))
+4. Pick a data source (see [Data sources](#data-sources)) and enter a station name (e.g. "Alexanderplatz")
+5. Select your station from the results
+6. Configure departure count and transport filters (BVG stations also get the Transitous fallback toggle)
+7. Done! Two sensor entities are created per station.
 
 ## Entities
 
@@ -215,6 +219,47 @@ entities:
 In the visual editor, the line filter is the text field below each station
 (comma-separated, empty = all lines).
 
+## The LED display
+
+The same integration controls the physical LED display from
+[jako-dev/abfahrtsmonitor](https://github.com/jako-dev/abfahrtsmonitor). It does not need
+any station here: the display fetches its own departures.
+
+1. The display has to be set up and on the same network, with a firmware that knows the
+   button for switching the display off on its configuration page.
+2. **Settings → Devices & Services → Add Integration → "BVG Departure Display" → LED display**
+3. Enter its address and the device password that was chosen when it was set up.
+
+| Entity | Description |
+|--------|-------------|
+| `light.abfahrtsmonitor` | On, off and brightness. Off stays off until it is switched on again. Dark because of the night mode also shows as off; switched on then, it stays lit until the morning |
+| `select.abfahrtsmonitor_design` | The design |
+| `select.abfahrtsmonitor_led_colour` | The LED colour, for the two one-colour BVG designs |
+| `switch.abfahrtsmonitor_night_mode` | Whether the display follows its night hours. The hours themselves are set on its configuration page |
+| `sensor.abfahrtsmonitor_wifi_signal` | WiFi signal in dBm |
+
+The entity ids depend on the language of Home Assistant. For example, light the display
+while somebody is in the hallway:
+
+```yaml
+automation:
+  - alias: Departures while somebody is in the hallway
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.hallway_motion
+        to: ["on", "off"]
+    actions:
+      - action: "light.turn_{{ trigger.to_state.state }}"
+        target:
+          entity_id: light.abfahrtsmonitor
+```
+
+Home Assistant asks the display every 30 seconds, so a change made on the device itself
+takes that long to show up. The password is sent over plain HTTP inside your network, as
+it is by a browser. If the address or the password changes, use **Reconfigure** in the
+menu of the entry. Give the display a fixed address in the router if you use its IP
+address.
+
 ## Options / Reconfiguration
 
 To change filters or departure count after setup:
@@ -265,6 +310,18 @@ attribution whenever they show Transitous data.
 | Entity unavailable | Check HA logs for API errors; verify internet connectivity |
 | Card shows "Sensor nicht verfuegbar" | The configured entity doesn't exist or is in `unavailable` state |
 | Stale data | The coordinator polls every 30s. Check `last_updated` on the entity |
+| "The display does not answer to this name" | The display only answers under its IP address and `abfahrtsmonitor.local`. Router names like `abfahrtsmonitor.fritz.box` do not work |
+| `abfahrtsmonitor.local` is not found | Home Assistant cannot resolve mDNS names in every installation (Docker without host networking). Use the IP address |
+
+## Tests
+
+```bash
+pip install -r requirements_test.txt
+pytest
+```
+
+They run the LED display part of the integration in a real Home Assistant core against a
+stand-in for the display.
 
 ## Brand icon
 

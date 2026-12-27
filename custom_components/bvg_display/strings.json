@@ -2,6 +2,13 @@
   "config": {
     "step": {
       "user": {
+        "title": "BVG Departure Display",
+        "menu_options": {
+          "station": "Station (departure sensors for the card)",
+          "display": "LED display (Abfahrtsmonitor)"
+        }
+      },
+      "station": {
         "title": "Station Search",
         "description": "Pick a data source and search for a station (e.g. {example}). BVG covers Berlin and Brandenburg; Transitous covers all of Germany and much of Europe, with realtime data where the operator provides it.",
         "data": {
@@ -30,14 +37,53 @@
           "regional": "Regional",
           "transitous_fallback": "Fall back to Transitous when the BVG API is down"
         }
+      },
+      "display": {
+        "title": "LED display",
+        "description": "Control the LED display from Home Assistant: on and off, brightness, design, night mode.",
+        "data": {
+          "host": "Address",
+          "password": "Device password"
+        },
+        "data_description": {
+          "host": "abfahrtsmonitor.local or, more reliable, the IP address shown on the display's configuration page.",
+          "password": "The one chosen when the display was set up. Leave empty if its password protection is off."
+        }
+      },
+      "reconfigure": {
+        "title": "LED display",
+        "description": "Change the address or the password of this display.",
+        "data": {
+          "host": "Address",
+          "password": "Device password"
+        },
+        "data_description": {
+          "host": "abfahrtsmonitor.local or, more reliable, the IP address shown on the display's configuration page.",
+          "password": "Leave empty to keep the current one."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Device password",
+        "description": "The display at {host} no longer accepts the saved password.",
+        "data": {
+          "password": "Device password"
+        }
       }
     },
     "error": {
       "no_results": "No stations found. Try a different search term.",
-      "cannot_connect": "Could not connect to the station search. Try again or pick the other data source."
+      "cannot_connect": "Could not connect to the station search. Try again or pick the other data source.",
+      "display_unreachable": "The display does not answer. Check the address and that it is switched on and on the network.",
+      "invalid_auth": "Wrong device password. After several wrong attempts the display refuses everybody for 30 seconds.",
+      "wrong_host": "The display does not answer to this name. Use its IP address or abfahrtsmonitor.local.",
+      "firmware_too_old": "The firmware of this display is too old to be controlled from here. Update it on its configuration page first."
     },
     "abort": {
-      "already_configured": "This station is already configured."
+      "already_configured": "This station or display is already configured.",
+      "another_display": "There is another display at this address.",
+      "nothing_to_reconfigure": "Remove the station and add another one instead.",
+      "reauth_successful": "The new password works.",
+      "reconfigure_successful": "The display was updated."
     }
   },
   "options": {
@@ -55,6 +101,49 @@
           "express": "IC/ICE",
           "regional": "Regional",
           "transitous_fallback": "Fall back to Transitous when the BVG API is down"
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "night_mode": {
+        "name": "Night mode"
+      }
+    },
+    "sensor": {
+      "wifi_signal": {
+        "name": "WiFi signal"
+      }
+    },
+    "select": {
+      "style": {
+        "name": "Design",
+        "state": {
+          "led_matrix": "LED matrix",
+          "bvg_platform": "BVG platform",
+          "bvg_compact": "BVG compact",
+          "vrr": "Rhine-Ruhr (VRR)",
+          "bogestra": "Bochum",
+          "schwebebahn": "Wuppertal suspension railway",
+          "kvb": "Cologne",
+          "mvg": "Munich U-Bahn",
+          "hochbahn": "Hamburg U-Bahn",
+          "vgf": "Frankfurt U-Bahn",
+          "db": "Deutsche Bahn",
+          "sbahn_berlin": "Berlin S-Bahn",
+          "london": "London"
+        }
+      },
+      "theme": {
+        "name": "LED colour",
+        "state": {
+          "bvg": "BVG yellow",
+          "bvg_white": "White",
+          "amber": "Amber",
+          "red": "Red",
+          "green": "Green",
+          "custom": "Custom colour"
         }
       }
     }
