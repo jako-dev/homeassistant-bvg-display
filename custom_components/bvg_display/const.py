@@ -9,6 +9,14 @@ CONF_FILTERS = "filters"
 CONF_SOURCE = "source"
 CONF_TRANSITOUS_FALLBACK = "transitous_fallback"
 
+# What an entry is for. Entries of a station have no kind: they came first.
+CONF_KIND = "kind"
+KIND_DISPLAY = "display"
+
+DISPLAY_USERNAME = "admin"
+DISPLAY_DEFAULT_HOST = "abfahrtsmonitor.local"
+DISPLAY_SCAN_INTERVAL = 30  # seconds
+
 SOURCE_BVG = "bvg"
 SOURCE_TRANSITOUS = "transitous"
 

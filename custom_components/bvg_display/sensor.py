@@ -3,8 +3,13 @@
 from datetime import datetime
 import logging
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import SIGNAL_STRENGTH_DECIBELS_MILLIWATT, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -19,14 +24,17 @@ from .const import (
     ATTR_LINE,
     ATTR_PLATFORM,
     ATTR_PRODUCT,
+    CONF_KIND,
     CONF_SOURCE,
     CONF_STATION_ID,
     CONF_STATION_NAME,
     DOMAIN,
+    KIND_DISPLAY,
     SOURCE_TRANSITOUS,
     TRANSITOUS_ATTRIBUTION,
 )
 from .coordinator import BvgDepartureCoordinator
+from .display import DisplayEntity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -68,6 +76,10 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up BVG sensors from config entry."""
+    if entry.data.get(CONF_KIND) == KIND_DISPLAY:
+        async_add_entities([DisplaySignalSensor(entry.runtime_data, "wifi_rssi")])
+        return
+
     coordinator: BvgDepartureCoordinator = entry.runtime_data
 
     entities = [
@@ -183,3 +195,18 @@ class BvgDeparturesSensor(CoordinatorEntity, SensorEntity):
             "station_name": self._entry.data[CONF_STATION_NAME],
             "data_source": self.coordinator.active_source,
         }
+
+
+class DisplaySignalSensor(DisplayEntity, SensorEntity):
+    """How well the LED display receives the WiFi."""
+
+    _attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_native_unit_of_measurement = SIGNAL_STRENGTH_DECIBELS_MILLIWATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_translation_key = "wifi_signal"
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the signal strength; 0 is the display's "not known"."""
+        return self.coordinator.data.get("wifi_rssi") or None

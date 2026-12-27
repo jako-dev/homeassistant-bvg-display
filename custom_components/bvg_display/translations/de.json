@@ -1,0 +1,151 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "BVG-Abfahrtsanzeige",
+        "menu_options": {
+          "station": "Station (Abfahrts-Sensoren für die Karte)",
+          "display": "LED-Display (Abfahrtsmonitor)"
+        }
+      },
+      "station": {
+        "title": "Station suchen",
+        "description": "Datenquelle wählen und nach einer Station suchen (z. B. {example}). BVG deckt Berlin und Brandenburg ab, Transitous ganz Deutschland und große Teile Europas, mit Echtzeitdaten, wo der Betreiber sie liefert.",
+        "data": {
+          "source": "Datenquelle",
+          "query": "Name der Station"
+        }
+      },
+      "select_station": {
+        "title": "Station wählen",
+        "description": "Aus den Suchergebnissen wählen:",
+        "data": {
+          "station": "Station"
+        }
+      },
+      "options": {
+        "title": "Anzeige-Einstellungen",
+        "description": "Anzahl der Abfahrten und Verkehrsmittel festlegen",
+        "data": {
+          "departure_count": "Anzahl Abfahrten",
+          "suburban": "S-Bahn",
+          "subway": "U-Bahn",
+          "tram": "Tram",
+          "bus": "Bus",
+          "ferry": "Fähre",
+          "express": "IC/ICE",
+          "regional": "Regional",
+          "transitous_fallback": "Auf Transitous ausweichen, wenn die BVG-API nicht antwortet"
+        }
+      },
+      "display": {
+        "title": "LED-Display",
+        "description": "Das LED-Display aus Home Assistant steuern: ein und aus, Helligkeit, Design, Nachtmodus.",
+        "data": {
+          "host": "Adresse",
+          "password": "Gerätepasswort"
+        },
+        "data_description": {
+          "host": "abfahrtsmonitor.local oder, zuverlässiger, die IP-Adresse von der Einrichtungsseite des Displays.",
+          "password": "Das Passwort, das bei der Einrichtung des Displays gewählt wurde. Leer lassen, wenn der Passwortschutz aus ist."
+        }
+      },
+      "reconfigure": {
+        "title": "LED-Display",
+        "description": "Adresse oder Passwort dieses Displays ändern.",
+        "data": {
+          "host": "Adresse",
+          "password": "Gerätepasswort"
+        },
+        "data_description": {
+          "host": "abfahrtsmonitor.local oder, zuverlässiger, die IP-Adresse von der Einrichtungsseite des Displays.",
+          "password": "Leer lassen, um das bisherige zu behalten."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Gerätepasswort",
+        "description": "Das Display unter {host} nimmt das gespeicherte Passwort nicht mehr an.",
+        "data": {
+          "password": "Gerätepasswort"
+        }
+      }
+    },
+    "error": {
+      "no_results": "Keine Station gefunden. Bitte einen anderen Suchbegriff versuchen.",
+      "cannot_connect": "Die Stationssuche ist nicht erreichbar. Bitte noch einmal versuchen oder die andere Datenquelle wählen.",
+      "display_unreachable": "Das Display antwortet nicht. Bitte prüfen, ob die Adresse stimmt und ob es eingeschaltet und im Netzwerk ist.",
+      "invalid_auth": "Falsches Gerätepasswort. Nach mehreren Fehlversuchen lehnt das Display 30 Sekunden lang alle ab.",
+      "wrong_host": "Unter diesem Namen antwortet das Display nicht. Bitte die IP-Adresse oder abfahrtsmonitor.local verwenden.",
+      "firmware_too_old": "Die Firmware des Displays ist zu alt, um es von hier zu steuern. Bitte zuerst auf seiner Einrichtungsseite aktualisieren."
+    },
+    "abort": {
+      "already_configured": "Diese Station oder dieses Display ist schon eingerichtet.",
+      "another_display": "Unter dieser Adresse antwortet ein anderes Display.",
+      "nothing_to_reconfigure": "Bitte die Station entfernen und eine andere hinzufügen.",
+      "reauth_successful": "Das neue Passwort funktioniert.",
+      "reconfigure_successful": "Das Display wurde aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen der Abfahrten",
+        "description": "Anzahl der Abfahrten und Verkehrsmittel ändern",
+        "data": {
+          "departure_count": "Anzahl Abfahrten",
+          "suburban": "S-Bahn",
+          "subway": "U-Bahn",
+          "tram": "Tram",
+          "bus": "Bus",
+          "ferry": "Fähre",
+          "express": "IC/ICE",
+          "regional": "Regional",
+          "transitous_fallback": "Auf Transitous ausweichen, wenn die BVG-API nicht antwortet"
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "night_mode": {
+        "name": "Nachtmodus"
+      }
+    },
+    "sensor": {
+      "wifi_signal": {
+        "name": "WLAN-Signal"
+      }
+    },
+    "select": {
+      "style": {
+        "name": "Design",
+        "state": {
+          "led_matrix": "LED-Matrix",
+          "bvg_platform": "BVG-Bahnsteig",
+          "bvg_compact": "BVG kompakt",
+          "vrr": "Rhein-Ruhr (VRR)",
+          "bogestra": "Bochum",
+          "schwebebahn": "Schwebebahn",
+          "kvb": "Köln",
+          "mvg": "München U-Bahn",
+          "hochbahn": "Hamburg U-Bahn",
+          "vgf": "Frankfurt U-Bahn",
+          "db": "Deutsche Bahn",
+          "sbahn_berlin": "S-Bahn Berlin",
+          "london": "London"
+        }
+      },
+      "theme": {
+        "name": "LED-Farbe",
+        "state": {
+          "bvg": "BVG-Gelb",
+          "bvg_white": "Weiß",
+          "amber": "Amber",
+          "red": "Rot",
+          "green": "Grün",
+          "custom": "Eigene Farbe"
+        }
+      }
+    }
+  }
+}
